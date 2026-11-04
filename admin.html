@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WSP-CTPR Admin Console</title>
+  <link rel="icon" href="https://tesnoo.github.io/WSP-MTPR/sumapa_newlogo.png">
+
+  <script>
+    (function() {
+      const saved = localStorage.getItem('wsp_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', saved);
+    })();
+  </script>
+  
+  <style>
+    :root {
+      --bg-main: #05071D;
+      --bg-panel: #1f2833;
+      --bg-input: #0b0c10;
+      --bg-hover: #161b22;
+      --text-main: #c5c6c7;
+      --text-high: #ffffff;
+      --text-muted: #8892b0;
+      --accent-cyan: #FF8EB3;
+      --accent-teal: #E84393;
+      --border-color: #333;
+      --btn-text: #ffffff;
+      --modal-bg: rgba(5, 7, 29, 0.9);
+    }
+    :root[data-theme="light"] {
+      --bg-main: #f8fafc;
+      --bg-panel: #ffffff;
+      --bg-input: #f1f5f9;
+      --bg-hover: #fdf2f8;
+      --text-main: #334155;
+      --text-high: #0f172a;
+      --text-muted: #64748b;
+      --accent-cyan: #db2777;
+      --accent-teal: #ec4899;
+      --border-color: #cbd5e1;
+      --btn-text: #ffffff;
+      --modal-bg: rgba(255, 255, 255, 0.9);
+    }
+
+    body { background-color: var(--bg-main); color: var(--text-main); font-family: 'Helvetica Neue', Arial, sans-serif; margin: 0; padding: 0; height: 100vh; display: flex; flex-direction: column; transition: background-color 0.3s, color 0.3s; }
+    .hidden { display: none !important; }
+
+    #login-screen { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .login-box { background: linear-gradient(var(--bg-panel), var(--bg-panel)) padding-box, linear-gradient(to right, var(--accent-teal), var(--accent-cyan)) border-box; border: 1px solid transparent; border-radius: 12px; padding: 40px 30px; width: 100%; max-width: 350px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.15); }
+    .login-title { color: var(--accent-cyan); margin: 0 0 20px 0; font-size: 1.5rem; letter-spacing: 2px; }
+    .input-group { margin-bottom: 20px; text-align: left; }
+    .input-group label { display: block; font-size: 0.85rem; color: var(--accent-teal); margin-bottom: 8px; font-weight: bold; }
+    .input-group input { width: 100%; padding: 12px; background: var(--bg-input); border: 1px solid var(--accent-teal); color: var(--text-high); border-radius: 8px; font-size: 1rem; box-sizing: border-box; transition: box-shadow 0.3s; }
+    .input-group input:focus { outline: none; box-shadow: 0 0 10px rgba(255, 142, 179, 0.3); }
+    .login-btn { width: 100%; padding: 14px; background: linear-gradient(to right, var(--accent-teal), var(--accent-cyan)); color: var(--btn-text); border: none; border-radius: 8px; font-weight: bold; font-size: 1.1rem; cursor: pointer; transition: transform 0.2s, filter 0.2s; }
+    .login-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+    #dashboard-screen { flex: 1; display: flex; flex-direction: column; }
+    .header { background: var(--bg-panel); border-bottom: 1px solid var(--accent-teal); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .header-title { color: var(--accent-cyan); font-weight: bold; font-size: 1.2rem; margin: 0; cursor: pointer; }
+    .header-user { display: flex; align-items: center; gap: 10px; }
+    .user-badge { background: rgba(232, 67, 147, 0.12); border: 1px solid var(--accent-teal); color: var(--accent-cyan); padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: bold; margin-right: 5px; }
+    
+    .theme-switch { position: relative; display: inline-block; width: 46px; height: 24px; flex-shrink: 0; }
+    .theme-switch input { opacity: 0; width: 0; height: 0; }
+    .theme-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--bg-input); border: 2px solid var(--accent-teal); transition: .3s; border-radius: 30px; }
+    .theme-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 2px; bottom: 2px; background-color: var(--accent-cyan); transition: .3s; border-radius: 50%; }
+    input:checked + .theme-slider:before { transform: translateX(22px); }
+
+    .logout-btn { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: bold; transition: all 0.2s; }
+    .logout-btn:hover { background: var(--text-muted); color: var(--btn-text); }
+
+    .main-content { padding: 30px 20px; max-width: 1200px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+    .welcome-text { color: var(--text-high); font-size: 1.5rem; margin-bottom: 30px; }
+
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .menu-card { background: linear-gradient(var(--bg-panel), var(--bg-panel)) padding-box, linear-gradient(to right, var(--accent-teal), var(--accent-cyan)) border-box; border: 1px solid transparent; border-radius: 12px; padding: 24px; cursor: pointer; transition: transform 0.3s, box-shadow 0.3s; position: relative; overflow: hidden; }
+    .menu-card:hover { transform: translateY(-5px); box-shadow: 0 8px 20px rgba(0,0,0,0.15); }
+    .menu-icon { font-size: 2.5rem; margin-bottom: 15px; display: block; }
+    .menu-title { color: var(--accent-cyan); font-size: 1.2rem; font-weight: bold; margin: 0 0 8px 0; }
+    .menu-desc { color: var(--text-main); font-size: 0.9rem; margin: 0; line-height: 1.5; }
+
+    .search-wrapper { position: relative; flex: 1; }
+    .search-wrapper input { width: 100%; padding: 12px; background: var(--bg-input); border: 1px solid var(--accent-teal); color: var(--text-high); border-radius: 8px; font-size: 1rem; box-sizing: border-box; }
+    .suggest-list { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: var(--bg-panel); border: 1px solid var(--accent-teal); border-radius: 8px; list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto; z-index: 100; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+    .suggest-item { padding: 12px 15px; border-bottom: 1px solid var(--border-color); cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.95rem; }
+    .suggest-item:hover { background: linear-gradient(to right, var(--accent-teal), var(--accent-cyan)); color: var(--btn-text); }
+    .match-text { font-weight: 900; color: var(--accent-cyan); text-decoration: underline; }
+    .suggest-item:hover .match-text { color: var(--btn-text); text-decoration: none; }
+
+    .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--modal-bg); display: flex; align-items: center; justify-content: center; z-index: 1000; transition: opacity 0.3s; }
+    .modal-content { background: var(--bg-panel); padding: 25px; border-radius: 12px; border: 1px solid var(--accent-teal); width: 90%; max-width: 400px; }
+    .modal-content h3 { color: var(--accent-cyan); margin-top: 0; }
+    .modal-content input { width: 100%; padding: 10px; margin-bottom: 15px; background: var(--bg-input); border: 1px solid var(--border-color); color: var(--text-high); border-radius: 6px; box-sizing: border-box; }
+    .modal-buttons { display: flex; gap: 10px; justify-content: flex-end; }
+    .modal-buttons button { padding: 10px 15px; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-save { background: linear-gradient(to right, var(--accent-teal), var(--accent-cyan)); color: var(--btn-text); }
+    .btn-cancel { background: var(--border-color); color: var(--text-high); }
+
+    #players-screen, #invalid-screen, #memo-screen { max-width: 800px; margin: 0 auto; width: 100%; }
+    #database-screen { max-width: 1200px; margin: 0 auto; width: 100%; }
+    
+    .player-list { display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; padding-right: 10px; }
+    .player-item { background: var(--bg-panel); border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .player-item.invalid { border-color: #ff4b4b; background: rgba(255, 75, 75, 0.05); }
+    .player-info { display: flex; flex-direction: column; gap: 4px; }
+    .player-name { font-weight: bold; color: var(--text-high); font-size: 1.1rem; display: flex; align-items: center; }
+    .player-chars { font-size: 0.85rem; color: var(--accent-teal); }
+    .player-chars.invalid-text { color: #ff4b4b; font-weight: bold; }
+    .edit-btn { background: linear-gradient(to right, var(--accent-teal), var(--accent-cyan)); color: var(--btn-text); border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+
+    .db-table-container { overflow-x: auto; max-height: 65vh; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-panel); }
+    .db-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .db-table th { background: var(--bg-input); color: var(--accent-cyan); padding: 12px 15px; position: sticky; top: 0; z-index: 10; text-align: left; cursor: pointer; border-bottom: 2px solid var(--accent-teal); white-space: nowrap; user-select: none; }
+    .db-table th:hover { background: var(--bg-hover); }
+    .db-table td { padding: 10px 15px; border-bottom: 1px solid var(--border-color); color: var(--text-main); white-space: nowrap; }
+    .db-table tr:hover { background: var(--bg-hover); }
+    .sheet-link-btn { display: inline-flex; align-items: center; gap: 6px; background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); padding: 8px 16px; border-radius: 6px; font-size: 0.9rem; font-weight: bold; text-decoration: none; transition: all 0.2s; }
+    .sheet-link-btn:hover { background: var(--text-muted); color: var(--btn-text); }
+
+    .memo-list { display: flex; flex-direction: column; gap: 10px; }
+    .memo-item { background: var(--bg-panel); border: 1px solid var(--border-color); padding: 12px 15px; border-radius: 8px; display: flex; align-items: flex-start; gap: 12px; transition: opacity 0.3s; }
+    .memo-item.done { opacity: 0.5; border-color: transparent; }
+    .memo-item.done .memo-text { text-decoration: line-through; color: var(--text-muted); }
+    .memo-checkbox { margin-top: 4px; cursor: pointer; transform: scale(1.2); }
+    .memo-text { flex: 1; color: var(--text-high); line-height: 1.5; outline: none; transition: color 0.3s; }
+    .memo-text[contenteditable="true"]:focus { border-bottom: 1px dashed var(--accent-cyan); }
+    .btn-delete-memo { background: transparent; border: none; font-size: 1.2rem; cursor: pointer; opacity: 0.5; transition: opacity 0.2s, transform 0.2s; margin-top: 2px; }
+    .btn-delete-memo:hover { opacity: 1; transform: scale(1.1); color: #ff4b4b; }
+    .memo-details { margin-top: 15px; background: var(--bg-hover); border-radius: 8px; border: 1px solid var(--border-color); overflow: hidden; }
+    .memo-summary { cursor: pointer; padding: 12px 15px; font-weight: bold; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; font-size: 0.95rem; list-style: none; outline: none; transition: background 0.2s; }
+    .memo-summary:hover { background: var(--bg-panel); color: var(--accent-cyan); }
+    .memo-summary::-webkit-details-marker { display: none; }
+    .memo-summary::after { content: "▼"; font-size: 0.8rem; transition: transform 0.3s; color: inherit; }
+    details[open] .memo-summary::after { transform: rotate(180deg); }
+    .memo-complete-container { padding: 15px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-input); border-top: 1px solid var(--border-color); }
+    .memo-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-add { background: var(--accent-teal); color: var(--btn-text); border: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    .btn-save-memo { background: linear-gradient(to right, var(--accent-teal), var(--accent-cyan)); color: var(--btn-text); border: none; padding: 10px 20px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-left: auto; }
+
+    .loader { text-align: center; color: var(--accent-cyan); padding: 50px; font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+
+  <div id="login-screen">
+    <div class="login-box">
+      <h2 class="login-title">CTPR ADMIN LOGIN</h2>
+      <div class="input-group">
+        <label>Operator ID</label>
+        <input type="text" id="adminId" autocomplete="off" onkeypress="if(event.key==='Enter') document.getElementById('adminPass').focus()">
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="adminPass" onkeypress="if(event.key==='Enter') attemptLogin()">
+      </div>
+      <button class="login-btn" onclick="attemptLogin()">LOGIN</button>
+    </div>
+  </div>
+
+  <div id="dashboard-screen" class="hidden">
+    <header class="header">
+      <h1 class="header-title" onclick="showView('menu')">⚙️ CTPR Admin Console</h1>
+      <div class="header-user">
+        <span class="user-badge" id="displayUserName">Operator</span>
+        <div style="display: flex; align-items: center; gap: 8px; margin: 0 10px;">
+          <span style="font-size: 1.1rem;">🌙</span>
+          <label class="theme-switch" title="テーマ切り替え">
+            <input type="checkbox" id="themeToggleCheckbox" onchange="toggleTheme()">
+            <span class="theme-slider"></span>
+          </label>
+          <span style="font-size: 1.1rem;">☀️</span>
+        </div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+      </div>
+    </header>
+
+    <main class="main-content">
+      
+      <div id="view-menu">
+        <h2 class="welcome-text"><span id="welcomeUserName"></span>さん、お疲れ様です。</h2>
+        <div class="menu-grid">
+          <div class="menu-card" onclick="openDatabaseView()">
+            <span class="menu-icon">🗄️</span>
+            <h3 class="menu-title">参加者データベース</h3>
+            <p class="menu-desc">全プレイヤーの順位、ID、キャラ、スコアをエクセルのように一覧表示・検索・ソートできます。</p>
+          </div>
+          <div class="menu-card" onclick="openPlayersView()">
+            <span class="menu-icon">👥</span>
+            <h3 class="menu-title">プレイヤー＆キャラ管理</h3>
+            <p class="menu-desc">誤って取得されたキャラクターを手動で検索・上書きし、自動更新されないように保護します。</p>
+          </div>
+          <div class="menu-card" onclick="openInvalidView()">
+            <span class="menu-icon">🚨</span>
+            <h3 class="menu-title">無効ID 検出リスト</h3>
+            <p class="menu-desc">SupermajorのURLが無効になっている（InvalidID）プレイヤーを一覧表示します。</p>
+          </div>
+          <div class="menu-card" onclick="openMemoView()">
+            <span class="menu-icon">📝</span>
+            <h3 class="menu-title">改修メモ (TODO)</h3>
+            <p class="menu-desc">今後のアップデート予定やアイデアのメモを管理します。</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="view-database" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:20px; flex-wrap:wrap; gap:10px;">
+          <div>
+            <button class="logout-btn" style="margin-bottom: 15px;" onclick="showView('menu')">↩️ メニューに戻る</button>
+            <h2 style="color:var(--accent-cyan); margin-top:0; margin-bottom:5px;">🗄️ 参加者データベース</h2>
+            <p style="color:var(--text-muted); font-size:0.85rem; margin:0;">各列のタイトルをクリックすると並び替え（ソート）ができます。</p>
+          </div>
+          <a id="sheetDirectLink" href="#" target="_blank" class="sheet-link-btn">🔗 スプレッドシートを開く (生データ編集)</a>
+        </div>
+        
+        <div style="margin-bottom: 15px; position: relative;">
+          <input type="text" id="dbSearchInput" placeholder="プレイヤー名、Discriminator、キャラ名で絞り込み..." oninput="filterDatabase()" style="width: 100%; padding: 10px 15px; background: var(--bg-input); border: 1px solid var(--accent-teal); color: var(--text-high); border-radius: 8px; font-size: 0.95rem; box-sizing: border-box;">
+        </div>
+
+        <div id="dbListContainer"></div>
+      </div>
+
+      <div id="view-players" class="hidden">
+        <button class="logout-btn" style="margin-bottom: 20px;" onclick="showView('menu')">↩️ メニューに戻る</button>
+        <h2 style="color:var(--accent-cyan); margin-top:0;">👥 プレイヤー＆キャラ管理</h2>
+        
+        <div style="display: flex; gap: 8px; margin-bottom: 20px;">
+          <div class="search-wrapper">
+            <input type="text" id="adminPlayerSearch" placeholder="プレイヤー名 または Discriminator で検索..." oninput="handleAdminSearchInput()" onkeydown="if(event.key==='Enter') executeAdminSearch()" autocomplete="off">
+            <ul id="adminSuggestList" class="suggest-list hidden"></ul>
+          </div>
+          <button style="padding: 10px 16px; background: linear-gradient(to right, var(--accent-teal), var(--accent-cyan)); border: none; color: var(--btn-text); border-radius: 8px; font-weight: bold; cursor: pointer;" onclick="executeAdminSearch()">🔍</button>
+        </div>
+
+        <div id="playerListContainer" class="player-list"></div>
+      </div>
+
+      <div id="view-invalid" class="hidden">
+        <button class="logout-btn" style="margin-bottom: 20px;" onclick="showView('menu')">↩️ メニューに戻る</button>
+        <h2 style="color:#ff4b4b; margin-top:0;">🚨 無効ID (InvalidID) 検出リスト</h2>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:20px;">以下のプレイヤーは、start.ggのPlayer IDが間違っているためSupermajorのリンクが無効になっています。正しいIDを調べてGAS側のスプレッドシート（V列）を修正するか、キャラを手動で上書きしてください。</p>
+        <div id="invalidListContainer" class="player-list"></div>
+      </div>
+
+      <div id="view-memo" class="hidden">
+        <button class="logout-btn" style="margin-bottom: 20px;" onclick="showView('menu')">↩️ メニューに戻る</button>
+        <h2 style="color:var(--accent-cyan); margin-top:0;">📝 改修メモ (TODO)</h2>
+        <div id="memoListContainer" class="memo-list"></div>
+        <div class="memo-actions">
+          <button class="btn-add" onclick="addMemoRow()">＋ メモを追加</button>
+          <button class="btn-save-memo" onclick="saveMemoData()">💾 変更を保存</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <div id="editModal" class="modal-overlay hidden">
+    <div class="modal-content">
+      <h3 id="editPlayerName">Player Name</h3>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:15px;">※英語名で入力してください。空欄にすると削除されます。ここで保存したキャラは自動取得で上書きされません。</p>
+      <input type="hidden" id="editDisc">
+      <label style="color:var(--accent-teal); font-size:0.85rem;">Main Character</label>
+      <input type="text" id="editMain">
+      <label style="color:var(--accent-teal); font-size:0.85rem;">Sub 1</label>
+      <input type="text" id="editSub1">
+      <label style="color:var(--accent-teal); font-size:0.85rem;">Sub 2</label>
+      <input type="text" id="editSub2">
+      <div class="modal-buttons">
+        <button class="btn-cancel" onclick="closeEditModal()">キャンセル</button>
+        <button class="btn-save" onclick="savePlayerCharacter()">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwyGQVlQngplx7LhNBy30BtNFdaePW6-e8LofsUt_46lf9LZZ0Dw1fr5wTxXI3XduR3lA/exec";
+    const SHEET_EDIT_URL = "https://docs.google.com/spreadsheets/d/" + ["1yX_wS2cWBbfx4cxcu3pr2SyhcOThad78", "cetshRtujJM"].join("") + "/edit";
+    const adminAccounts = { "Tesnoo": "Tesnoo1849" };
+    const CAUTION_IMG = `<img src="https://bizillust.nds-tyo.co.jp/wp-content/uploads/2020/12/other-warning-01-red.png" style="height:1.2em; vertical-align:-0.2em;">`;
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateThemeIcon(document.documentElement.getAttribute('data-theme'));
+      const linkEl = document.getElementById('sheetDirectLink');
+      if (linkEl) linkEl.href = SHEET_EDIT_URL;
+    });
+
+    function toggleTheme() {
+      const cb = document.getElementById('themeToggleCheckbox');
+      const next = cb.checked ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('wsp_theme', next);
+    }
+
+    function updateThemeIcon(theme) {
+      const cb = document.getElementById('themeToggleCheckbox');
+      if (cb) cb.checked = (theme === 'light');
+    }
+
+    let adminData = { players: [], memos: [] };
+    let allRankingData = []; 
+    let currentSortCol = 'rank';
+    let currentSortDir = 'asc';
+    let latestWspNum = 0;
+
+    window.onload = () => {
+      const loggedInUser = sessionStorage.getItem("ctpr_admin_user");
+      if (loggedInUser && adminAccounts[loggedInUser]) showDashboard(loggedInUser);
+      else document.getElementById("adminId").focus();
+    };
+
+    function attemptLogin() {
+      const id = document.getElementById("adminId").value.trim();
+      const pass = document.getElementById("adminPass").value;
+      if (adminAccounts[id] && adminAccounts[id] === pass) {
+        sessionStorage.setItem("ctpr_admin_user", id);
+        document.getElementById("adminId").value = "";
+        document.getElementById("adminPass").value = "";
+        showDashboard(id);
+      } else {
+        alert("❌ IDまたはパスワードが間違っています。");
+        document.getElementById("adminPass").value = "";
+        document.getElementById("adminPass").focus();
+      }
+    }
+
+    function logout() {
+      if (confirm("ログアウトしますか？")) {
+        sessionStorage.removeItem("ctpr_admin_user");
+        document.getElementById("dashboard-screen").classList.add("hidden");
+        document.getElementById("login-screen").classList.remove("hidden");
+      }
+    }
+
+    function showDashboard(userName) {
+      document.getElementById("login-screen").classList.add("hidden");
+      document.getElementById("dashboard-screen").classList.remove("hidden");
+      document.getElementById("displayUserName").innerText = "👤 " + userName;
+      document.getElementById("welcomeUserName").innerText = userName;
+      showView('menu');
+      fetchAdminData();
+    }
+
+    function showView(viewId) {
+      document.getElementById('view-menu').classList.add('hidden');
+      document.getElementById('view-players').classList.add('hidden');
+      document.getElementById('view-invalid').classList.add('hidden');
+      document.getElementById('view-memo').classList.add('hidden');
+      document.getElementById('view-database').classList.add('hidden');
+      document.getElementById('view-' + viewId).classList.remove('hidden');
+    }
+
+    function fetchAdminData() {
+      fetch(GAS_URL + "?action=getAdminData")
+        .then(res => res.json())
+        .then(data => { adminData = data; })
+        .catch(err => console.error("データ取得エラー", err));
+        
+      fetch(GAS_URL + "?action=getRanking")
+        .then(res => res.json())
+        .then(data => {
+          if(!data.error) {
+            allRankingData = data;
+            latestWspNum = Math.max(...allRankingData.map(p => p.lastWspNum || 0));
+          }
+        });
+    }
+
+    function openDatabaseView() {
+      showView('database');
+      document.getElementById('dbSearchInput').value = "";
+      
+      if (allRankingData.length === 0) {
+        document.getElementById('dbListContainer').innerHTML = "<p style='color:var(--accent-cyan); text-align:center; padding: 40px;'>データベースを読み込み中...</p>";
+        fetch(GAS_URL + "?action=getRanking")
+          .then(res => res.json())
+          .then(data => {
+            if(!data.error) {
+              allRankingData = data;
+              latestWspNum = Math.max(...allRankingData.map(p => p.lastWspNum || 0));
+              allRankingData.sort((a, b) => (parseFloat(a.rank) || 0) - (parseFloat(b.rank) || 0));
+              renderDatabaseTable(allRankingData);
+            }
+          });
+      } else {
+        renderDatabaseTable(allRankingData);
+      }
+    }
+
+    function sortDatabase(col) {
+      if (currentSortCol === col) {
+        currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        currentSortCol = col;
+        currentSortDir = 'asc';
+      }
+      
+      const query = document.getElementById('dbSearchInput').value.toLowerCase();
+      let targetData = allRankingData;
+      
+      if (query) {
+        targetData = allRankingData.filter(p => 
+          p.name.toLowerCase().includes(query) || 
+          (p.disc && p.disc.toLowerCase().includes(query)) ||
+          (p.mainChar && p.mainChar.toLowerCase().includes(query)) ||
+          (p.subChar1 && p.subChar1.toLowerCase().includes(query))
+        );
+      }
+      
+      targetData.sort((a, b) => {
+        let valA = a[col] || '';
+        let valB = b[col] || '';
+        
+        if (col === 'rank' || col === 'score') {
+          valA = parseFloat(valA) || 0;
+          valB = parseFloat(valB) || 0;
+          return currentSortDir === 'asc' ? valA - valB : valB - valA;
+        }
+        
+        valA = String(valA).toLowerCase();
+        valB = String(valB).toLowerCase();
+        if (valA < valB) return currentSortDir === 'asc' ? -1 : 1;
+        if (valA > valB) return currentSortDir === 'asc' ? 1 : -1;
+        return 0;
+      });
+      
+      renderDatabaseTable(targetData);
+    }
+
+    function filterDatabase() {
+      const query = document.getElementById('dbSearchInput').value.toLowerCase();
+      const filtered = allRankingData.filter(p => 
+        p.name.toLowerCase().includes(query) || 
+        (p.disc && p.disc.toLowerCase().includes(query)) ||
+        (p.mainChar && p.mainChar.toLowerCase().includes(query)) ||
+        (p.subChar1 && p.subChar1.toLowerCase().includes(query))
+      );
+      renderDatabaseTable(filtered);
+    }
+
+    function renderDatabaseTable(data) {
+      const container = document.getElementById('dbListContainer');
+      
+      let html = `
+        <div class="db-table-container">
+          <table class="db-table">
+            <thead>
+              <tr>
+                <th onclick="sortDatabase('rank')">Rank ${currentSortCol==='rank' ? (currentSortDir==='asc'?'▲':'▼') : '↕'}</th>
+                <th onclick="sortDatabase('name')">Player Name ${currentSortCol==='name' ? (currentSortDir==='asc'?'▲':'▼') : '↕'}</th>
+                <th onclick="sortDatabase('disc')">Discriminator ${currentSortCol==='disc' ? (currentSortDir==='asc'?'▲':'▼') : '↕'}</th>
+                <th onclick="sortDatabase('playerId')">Player ID ${currentSortCol==='playerId' ? (currentSortDir==='asc'?'▲':'▼') : '↕'}</th>
+                <th onclick="sortDatabase('score')" style="text-align:right;">Score ${currentSortCol==='score' ? (currentSortDir==='asc'?'▲':'▼') : '↕'}</th>
+                <th>Characters</th>
+                <th style="text-align:center;">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+      
+      data.forEach(p => {
+        let isCaution = false;
+        if (p.history && p.history.length > 0) {
+          const lastWsp = parseInt(p.history[0].wsp, 10);
+          if (!isNaN(lastWsp) && (latestWspNum - lastWsp >= 25)) {
+            isCaution = p.history.slice(0, 3).some(h => h.placement && h.entrants && h.placement <= h.entrants / 2);
+          }
+        }
+        let cautionBadge = isCaution ? `<span style="font-size:0.75rem; background:#facc15; color:#05071D; padding:2px 6px; border-radius:12px; margin-left:6px; font-weight:bold; display:inline-flex; align-items:center; gap:2px;">${CAUTION_IMG}Caution</span>` : "";
+
+        const s1 = p.subChar1 || p.sub1Char || "";
+        const s2 = p.subChar2 || p.sub2Char || "";
+        let chars = [p.mainChar, s1, s2].filter(c => c && c !== "NoData" && c !== "Unknown").join(", ");
+        if (!chars) chars = "<span style='color:var(--text-muted);'>No Data</span>";
+        if (p.mainChar === "InvalidID") chars = "<span style='color:#ff4b4b; font-weight:bold;'>InvalidID</span>";
+
+        let formattedScore = "0.00";
+        if (p.score > 0 && allRankingData.length > 0) {
+            const maxScore = allRankingData[0].score || 1;
+            formattedScore = ((Math.log10(p.score + 1) / Math.log10(maxScore + 1)) * 100).toFixed(2);
+        }
+        
+        const adminP = adminData.players.find(x => x.disc === p.disc);
+        const isProtected = (adminP && adminP.main && adminP.main.startsWith("★")) ? "🛡️ " : "";
+
+        html += `
+          <tr>
+            <td style="text-align:center;">${p.rank}</td>
+            <td style="font-weight:bold; color:var(--text-high); display:flex; align-items:center;">${p.name} ${cautionBadge}</td>
+            <td>${p.disc}</td>
+            <td style="color:var(--text-muted);">${p.playerId || '-'}</td>
+            <td style="text-align:right; color:var(--accent-cyan); font-weight:bold;">${formattedScore}</td>
+            <td style="font-size:0.85rem;">${isProtected}${chars}</td>
+            <td style="text-align:center;">
+              <button class="edit-btn" style="padding:4px 10px; font-size:0.8rem;" onclick="openEditModal('${p.disc}')">✏️ 編集</button>
+            </td>
+          </tr>
+        `;
+      });
+      
+      html += `</tbody></table></div>`;
+      container.innerHTML = html;
+    }
+
+    function openPlayersView() {
+      if (adminData.players.length === 0) {
+        alert("データを読み込み中です。数秒後にもう一度開いてください。");
+        return;
+      }
+      showView('players');
+      renderPlayerList("");
+    }
+
+    function handleAdminSearchInput() {
+      const query = document.getElementById('adminPlayerSearch').value.trim().toLowerCase();
+      const suggestList = document.getElementById('adminSuggestList');
+      suggestList.innerHTML = '';
+      
+      if (!query) {
+        suggestList.classList.add('hidden');
+        renderPlayerList("");
+        return;
+      }
+      
+      const matchedPlayers = adminData.players.filter(p => 
+        p.name.toLowerCase().includes(query) || p.disc.toLowerCase().includes(query)
+      ).slice(0, 15);
+      
+      if (matchedPlayers.length === 0) {
+        suggestList.classList.add('hidden');
+        return;
+      }
+      
+      matchedPlayers.forEach(p => {
+        const li = document.createElement('li');
+        li.className = 'suggest-item';
+        
+        li.onmousedown = () => {
+          document.getElementById('adminPlayerSearch').value = p.name;
+          suggestList.classList.add('hidden');
+          renderPlayerList(p.name);
+          openEditModal(p.disc);
+        }; 
+        
+        const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        const highlightedName = p.name.replace(regex, '<span class="match-text">$1</span>');
+        
+        let chars = [p.main.replace("★", ""), p.sub1, p.sub2].filter(c => c && c !== "NoData").join(", ");
+        if (!chars) chars = "未登録 / 取得待ち";
+        const isProtected = p.main.startsWith("★") ? "🛡️保護済 " : "";
+
+        let isCaution = false;
+        const rankingP = allRankingData.find(x => x.disc === p.disc);
+        if (rankingP && rankingP.history && rankingP.history.length > 0) {
+          const lastWsp = parseInt(rankingP.history[0].wsp, 10);
+          if (!isNaN(lastWsp) && (latestWspNum - lastWsp >= 25)) {
+            isCaution = rankingP.history.slice(0, 3).some(h => h.placement && h.entrants && h.placement <= h.entrants / 2);
+          }
+        }
+        let cautionBadge = isCaution ? `<span style="font-size:0.7rem; background:#facc15; color:#05071D; padding:2px 4px; border-radius:6px; margin-left:4px; font-weight:bold; display:inline-flex; align-items:center;">${CAUTION_IMG}</span>` : "";
+
+        li.innerHTML = `
+          <span style="font-weight:bold; color:var(--text-high); display:flex; align-items:center;">${highlightedName} ${cautionBadge}</span>
+          <span style="font-size:0.8rem; color:var(--accent-teal);">${isProtected}${chars}</span>
+        `;
+        suggestList.appendChild(li);
+      });
+      
+      suggestList.classList.remove('hidden');
+    }
+
+    document.getElementById('adminPlayerSearch').addEventListener('blur', () => {
+      setTimeout(() => { document.getElementById('adminSuggestList').classList.add('hidden'); }, 150);
+    });
+
+    function executeAdminSearch() {
+      const query = document.getElementById('adminPlayerSearch').value.trim();
+      document.getElementById('adminSuggestList').classList.add('hidden');
+      renderPlayerList(query);
+    }
+
+    function renderPlayerList(query) {
+      const container = document.getElementById("playerListContainer");
+      container.innerHTML = "";
+      
+      if (!query) return;
+
+      const q = query.toLowerCase();
+      const filtered = adminData.players.filter(p => p.name.toLowerCase().includes(q) || p.disc.toLowerCase().includes(q));
+      
+      if(filtered.length === 0) {
+        container.innerHTML = "<p style='color:var(--text-muted);'>該当するプレイヤーが見つかりません</p>";
+        return;
+      }
+      
+      filtered.slice(0, 50).forEach(p => {
+        let chars = [p.main.replace("★", ""), p.sub1, p.sub2].filter(c => c && c !== "NoData").join(", ");
+        if (!chars) chars = "未登録 / 取得待ち";
+        const isProtected = p.main.startsWith("★") ? "🛡️保護済 " : "";
+
+        let isCaution = false;
+        const rankingP = allRankingData.find(x => x.disc === p.disc);
+        if (rankingP && rankingP.history && rankingP.history.length > 0) {
+          const lastWsp = parseInt(rankingP.history[0].wsp, 10);
+          if (!isNaN(lastWsp) && (latestWspNum - lastWsp >= 25)) {
+            isCaution = rankingP.history.slice(0, 3).some(h => h.placement && h.entrants && h.placement <= h.entrants / 2);
+          }
+        }
+        let cautionBadge = isCaution ? `<span style="font-size:0.75rem; background:#facc15; color:#05071D; padding:2px 6px; border-radius:12px; margin-left:6px; font-weight:bold; display:inline-flex; align-items:center;">${CAUTION_IMG}</span>` : "";
+
+        const div = document.createElement("div");
+        div.className = "player-item";
+        div.innerHTML = `
+          <div class="player-info">
+            <span class="player-name">${p.name} ${cautionBadge}</span>
+            <span class="player-chars">${isProtected}${chars}</span>
+          </div>
+          <button class="edit-btn" onclick="openEditModal('${p.disc}')">編集</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function openInvalidView() {
+      if (adminData.players.length === 0) {
+        alert("データを読み込み中です。数秒後にもう一度開いてください。");
+        return;
+      }
+      showView('invalid');
+      renderInvalidIdList();
+    }
+
+    function renderInvalidIdList() {
+      const container = document.getElementById("invalidListContainer");
+      container.innerHTML = "";
+      
+      const invalidPlayers = adminData.players.filter(p => p.main && p.main.includes("InvalidID"));
+      
+      if(invalidPlayers.length === 0) {
+        container.innerHTML = "<p style='color:var(--accent-cyan); font-weight:bold; font-size:1.1rem; padding: 20px 0;'>🎉 現在、無効なID（InvalidID）のプレイヤーはいません！</p>";
+        return;
+      }
+      
+      invalidPlayers.forEach(p => {
+        const div = document.createElement("div");
+        div.className = "player-item invalid";
+        div.innerHTML = `
+          <div class="player-info">
+            <span class="player-name">${p.name}</span>
+            <span class="player-chars invalid-text">❌ InvalidID (Player IDの誤り)</span>
+          </div>
+          <button class="edit-btn" style="background:#ff4b4b; color:#fff;" onclick="openEditModal('${p.disc}')">編集</button>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function openEditModal(disc) {
+      let p = adminData.players.find(x => x.disc === disc);
+      
+      if (!p) {
+        const rankingP = allRankingData.find(x => x.disc === disc);
+        if (rankingP) {
+          p = { name: rankingP.name, disc: rankingP.disc, main: rankingP.mainChar || "", sub1: rankingP.subChar1 || "", sub2: rankingP.subChar2 || "" };
+        }
+      }
+      
+      if (!p) return;
+      
+      document.getElementById('editPlayerName').innerText = p.name;
+      document.getElementById('editDisc').value = p.disc;
+      document.getElementById('editMain').value = p.main.replace("★", "");
+      document.getElementById('editSub1').value = p.sub1;
+      document.getElementById('editSub2').value = p.sub2;
+      document.getElementById('editModal').classList.remove('hidden');
+    }
+    
+    function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+    function savePlayerCharacter() {
+      const disc = document.getElementById('editDisc').value;
+      const main = document.getElementById('editMain').value.trim();
+      const sub1 = document.getElementById('editSub1').value.trim();
+      const sub2 = document.getElementById('editSub2').value.trim();
+      
+      document.getElementById('editModal').classList.add('hidden');
+      alert("保存中...");
+
+      fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ action: "updateCharacter", disc, main, sub1, sub2 })
+      }).then(res => res.json()).then(res => {
+        if(res.success) {
+          alert("✅ キャラクターを上書き・保護しました！");
+          
+          const p = adminData.players.find(x => x.disc === disc);
+          if (p) { p.main = main ? "★" + main : ""; p.sub1 = sub1; p.sub2 = sub2; }
+          
+          const rP = allRankingData.find(x => x.disc === disc);
+          if (rP) { rP.mainChar = main; rP.subChar1 = sub1; rP.subChar2 = sub2; }
+          
+          if (!document.getElementById('view-players').classList.contains('hidden')) {
+            renderPlayerList(document.getElementById('adminPlayerSearch').value.trim());
+          } else if (!document.getElementById('view-invalid').classList.contains('hidden')) {
+            renderInvalidIdList();
+          } else if (!document.getElementById('view-database').classList.contains('hidden')) {
+            filterDatabase(); 
+          }
+        }
+      }).catch(err => alert("通信エラー"));
+    }
+
+    function openMemoView() {
+      if (adminData.memos.length === 0 && adminData.players.length === 0) {
+        alert("データを読み込み中です。"); return;
+      }
+      showView('memo');
+      renderMemoList();
+    }
+
+    function createMemoElement(m, idx) {
+      const div = document.createElement("div");
+      div.className = "memo-item " + (m.done ? "done" : "");
+      div.innerHTML = `
+        <input type="checkbox" class="memo-checkbox" ${m.done ? "checked" : ""} onchange="toggleMemo(${idx})">
+        <div class="memo-text" contenteditable="true" onblur="updateMemoText(${idx}, this.innerText)">${m.text}</div>
+        <button class="btn-delete-memo" onclick="deleteMemo(${idx})" title="このタスクを削除">🗑️</button>
+      `;
+      return div;
+    }
+
+    function renderMemoList() {
+      const container = document.getElementById("memoListContainer");
+      const wasOpen = document.querySelector('.memo-details')?.open;
+      container.innerHTML = "";
+      
+      const incomplete = adminData.memos.filter(m => !m.done);
+      const complete = adminData.memos.filter(m => m.done);
+      adminData.memos = [...incomplete, ...complete];
+
+      incomplete.forEach((m, i) => {
+        container.appendChild(createMemoElement(m, i));
+      });
+
+      if (complete.length > 0) {
+        const details = document.createElement("details");
+        details.className = "memo-details";
+        if (wasOpen) details.open = true;
+        
+        const summary = document.createElement("summary");
+        summary.className = "memo-summary";
+        summary.innerHTML = `<span>完了済みのタスク (${complete.length}件)</span>`;
+        details.appendChild(summary);
+
+        const completeContainer = document.createElement("div");
+        completeContainer.className = "memo-complete-container";
+
+        complete.forEach((m, j) => {
+          const actualIndex = incomplete.length + j;
+          completeContainer.appendChild(createMemoElement(m, actualIndex));
+        });
+
+        details.appendChild(completeContainer);
+        container.appendChild(details);
+      }
+    }
+
+    function toggleMemo(idx) {
+      adminData.memos[idx].done = !adminData.memos[idx].done;
+      renderMemoList();
+    }
+
+    function updateMemoText(idx, text) {
+      adminData.memos[idx].text = text;
+    }
+
+    function addMemoRow() {
+      adminData.memos.unshift({ done: false, text: "新しいタスク" });
+      renderMemoList();
+    }
+    
+    function deleteMemo(idx) {
+      if (confirm("このタスクを削除しますか？")) {
+        adminData.memos.splice(idx, 1);
+        renderMemoList();
+      }
+    }
+
+    function saveMemoData() {
+      document.querySelector('.btn-save-memo').innerText = "保存中...";
+      fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify({ action: "saveMemo", memoList: adminData.memos })
+      }).then(res => res.json()).then(res => {
+        document.querySelector('.btn-save-memo').innerText = "💾 変更を保存";
+        if(res.success) alert("✅ メモを保存しました！");
+      }).catch(err => {
+        document.querySelector('.btn-save-memo').innerText = "💾 変更を保存";
+        alert("通信エラー");
+      });
+    }
+  </script>
+</body>
+</html>
