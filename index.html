@@ -4,7 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WSP-Casual Tournament Power Ranking</title>
-  <link rel="icon" href="sumapa_newlogo.png">
+
+  <meta property="og:title" content="WSP-Casual Tournament Power Ranking">
+  <meta property="og:description" content="スマパカジュアルトーナメントのランキング＆シード作成システム">
+  <meta property="og:url" content="https://tesnoo.github.io/WSP-CTPR/">
+  <meta property="og:image" content="https://tesnoo.github.io/WSP-MTPR/sumapa_newlogo.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="WSP-CTPR">
+  <meta name="theme-color" content="#E84393">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="https://tesnoo.github.io/WSP-MTPR/sumapa_newlogo.png">
 
   <!-- テーマの初期適用（チラつき防止＆iframe保護） -->
   <script>
@@ -20,7 +29,7 @@
 
   <style>
     /* =========================================================
-       カラー変数（ダーク / ライトテーマ）
+       カラー変数（CTPR ピンク系ダーク / ライトテーマ）
        ========================================================= */
     :root {
       --bg-main: #05071D;
@@ -30,11 +39,11 @@
       --text-main: #c5c6c7;
       --text-high: #ffffff;
       --text-muted: #8892b0;
-      --accent-cyan: #66fcf1;
-      --accent-teal: #45a29e;
+      --accent-cyan: #FF8EB3;
+      --accent-teal: #E84393;
       --border-color: #333;
-      --btn-text: #0b0c10;
-      --modal-bg: rgba(5, 7, 29, 0.88);
+      --btn-text: #ffffff;
+      --modal-bg: rgba(5, 7, 29, 0.9);
       --icon-bg: rgba(0, 0, 0, 0.3);
       --warn-bg: rgba(245, 158, 11, 0.14);
       --warn-border: rgba(251, 191, 36, 0.55);
@@ -48,18 +57,18 @@
     }
 
     :root[data-theme="light"] {
-      --bg-main: #f0f4f8;
+      --bg-main: #f8fafc;
       --bg-panel: #ffffff;
-      --bg-input: #e2e8f0;
-      --bg-hover: #f8fafc;
+      --bg-input: #f1f5f9;
+      --bg-hover: #fdf2f8;
       --text-main: #334155;
       --text-high: #0f172a;
       --text-muted: #64748b;
-      --accent-cyan: #0284c7;
-      --accent-teal: #0ea5e9;
+      --accent-cyan: #db2777;
+      --accent-teal: #ec4899;
       --border-color: #cbd5e1;
       --btn-text: #ffffff;
-      --modal-bg: rgba(15, 23, 42, 0.65);
+      --modal-bg: rgba(255, 255, 255, 0.9);
       --icon-bg: rgba(0, 0, 0, 0.05);
       --warn-bg: rgba(245, 158, 11, 0.14);
       --warn-border: rgba(217, 119, 6, 0.45);
@@ -146,7 +155,7 @@
 
     .search-wrapper input:focus {
       border-color: var(--accent-cyan);
-      box-shadow: 0 0 0 2px rgba(102, 252, 241, 0.2);
+      box-shadow: 0 0 0 2px rgba(255, 142, 179, 0.25);
     }
 
     .search-container button {
@@ -762,7 +771,7 @@
       cursor: pointer;
     }
     .reset-order-btn:hover {
-      background: rgba(102, 252, 241, 0.12);
+      background: rgba(255, 142, 179, 0.14);
     }
 
     /* シードテーブル */
@@ -896,7 +905,7 @@
     }
 
     .seed-half-divider td {
-      background: rgba(102, 252, 241, 0.08);
+      background: rgba(255, 142, 179, 0.1);
       color: var(--accent-cyan);
       font-size: 0.78rem;
       font-weight: bold;
@@ -1063,7 +1072,7 @@
       gap: 6px;
       padding: 6px 12px;
       border-radius: 999px;
-      background: rgba(102, 252, 241, 0.1);
+      background: rgba(255, 142, 179, 0.12);
       border: 1px solid var(--accent-teal);
       color: var(--text-high);
       font-size: 0.84rem;
@@ -1282,9 +1291,8 @@
   <script>
     // =================================================================
     // ⚙️ 定数・グローバル状態
-    // ★ ここに CTPR 用 GAS のウェブアプリ URL を設定してください
     // =================================================================
-    const GAS_URL = "ここにCTPR用のGASウェブアプリURLを貼り付け";
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbwyGQVlQngplx7LhNBy30BtNFdaePW6-e8LofsUt_46lf9LZZ0Dw1fr5wTxXI3XduR3lA/exec";
     const STARTGG_ICON_URL = "https://i.imgur.com/fd8fScu.png";
     const SUPERMAJOR_ICON_URL = "https://www.supermajor.gg/app-icon-cropped.png";
     const CAUTION_IMG = '<img src="https://bizillust.nds-tyo.co.jp/wp-content/uploads/2020/12/other-warning-01-red.png" style="height:1.15em; vertical-align:-0.2em;" alt="注意">';
@@ -1463,7 +1471,7 @@
       }
       let formattedName = String(charName).trim();
       if (formattedName === "Pyra and Mythra") formattedName = "Pyra & Mythra";
-      return `./fighters/${encodeURIComponent(formattedName)}.png`;
+      return `https://tesnoo.github.io/WSP-MTPR/fighters/${encodeURIComponent(formattedName)}.png`;
     }
 
     function getDisplayScore(rawScore) {
